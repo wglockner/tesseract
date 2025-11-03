@@ -55,7 +55,7 @@ KinematicsPluginFactory::KinematicsPluginFactory()
 {
   plugin_loader_.search_libraries_env = TESSERACT_KINEMATICS_PLUGINS_ENV;
   plugin_loader_.search_paths_env = TESSERACT_KINEMATICS_PLUGIN_DIRECTORIES_ENV;
-  plugin_loader_.search_paths.insert(TESSERACT_KINEMATICS_PLUGIN_PATH);
+  plugin_loader_.search_paths.push_back(TESSERACT_KINEMATICS_PLUGIN_PATH);
   boost::split(
       plugin_loader_.search_libraries, TESSERACT_KINEMATICS_PLUGINS, boost::is_any_of(":"), boost::token_compress_on);
 }
@@ -65,8 +65,8 @@ void KinematicsPluginFactory::loadConfig(const YAML::Node& config)
   if (const YAML::Node& plugin_info = config[KinematicsPluginInfo::CONFIG_KEY])
   {
     auto kin_plugin_info = plugin_info.as<tesseract_common::KinematicsPluginInfo>();
-    plugin_loader_.search_paths.insert(kin_plugin_info.search_paths.begin(), kin_plugin_info.search_paths.end());
-    plugin_loader_.search_libraries.insert(kin_plugin_info.search_libraries.begin(),
+    plugin_loader_.search_paths.insert(plugin_loader_.search_paths.end(), kin_plugin_info.search_paths.begin(), kin_plugin_info.search_paths.end());
+    plugin_loader_.search_libraries.insert(plugin_loader_.search_libraries.end(), kin_plugin_info.search_libraries.begin(),
                                            kin_plugin_info.search_libraries.end());
     fwd_plugin_info_ = kin_plugin_info.fwd_plugin_infos;
     inv_plugin_info_ = kin_plugin_info.inv_plugin_infos;
@@ -98,16 +98,24 @@ KinematicsPluginFactory::KinematicsPluginFactory(const std::string& config,
 // If not the forward declare of PluginLoader cause compiler error.
 KinematicsPluginFactory::~KinematicsPluginFactory() = default;
 
-void KinematicsPluginFactory::addSearchPath(const std::string& path) { plugin_loader_.search_paths.insert(path); }
+void KinematicsPluginFactory::addSearchPath(const std::string& path) { plugin_loader_.search_paths.push_back(path); }
 
-std::set<std::string> KinematicsPluginFactory::getSearchPaths() const { return plugin_loader_.search_paths; }
+std::set<std::string> KinematicsPluginFactory::getSearchPaths() const
+{
+  const auto& paths = plugin_loader_.search_paths;
+  return std::set<std::string>(paths.begin(), paths.end());
+}
 
 void KinematicsPluginFactory::addSearchLibrary(const std::string& library_name)
 {
-  plugin_loader_.search_libraries.insert(library_name);
+  plugin_loader_.search_libraries.push_back(library_name);
 }
 
-std::set<std::string> KinematicsPluginFactory::getSearchLibraries() const { return plugin_loader_.search_libraries; }
+std::set<std::string> KinematicsPluginFactory::getSearchLibraries() const
+{
+  const auto& libraries = plugin_loader_.search_libraries;
+  return std::set<std::string>(libraries.begin(), libraries.end());
+}
 
 void KinematicsPluginFactory::addFwdKinPlugin(const std::string& group_name,
                                               const std::string& solver_name,
@@ -353,8 +361,8 @@ void KinematicsPluginFactory::saveConfig(const std::filesystem::path& file_path)
 YAML::Node KinematicsPluginFactory::getConfig() const
 {
   tesseract_common::KinematicsPluginInfo kinematic_plugins;
-  kinematic_plugins.search_paths = plugin_loader_.search_paths;
-  kinematic_plugins.search_libraries = plugin_loader_.search_libraries;
+  kinematic_plugins.search_paths = std::set<std::string>(plugin_loader_.search_paths.begin(), plugin_loader_.search_paths.end());
+  kinematic_plugins.search_libraries = std::set<std::string>(plugin_loader_.search_libraries.begin(), plugin_loader_.search_libraries.end());
   kinematic_plugins.fwd_plugin_infos = fwd_plugin_info_;
   kinematic_plugins.inv_plugin_infos = inv_plugin_info_;
 

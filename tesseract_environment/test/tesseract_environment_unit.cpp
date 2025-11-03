@@ -131,13 +131,31 @@ void runGetLinkTransformsTest(Environment& env)
     env.setState(random_state.joints);
 
     std::vector<std::string> link_names = env.getLinkNames();
+
+    std::vector<std::string> joint_names(random_state.joints.size());
+    Eigen::VectorXd joint_values(random_state.joints.size());
+    std::size_t j{ 0 };
+    for (const auto& joint : random_state.joints)
+    {
+      joint_names.at(j) = joint.first;
+      joint_values(static_cast<Eigen::Index>(j)) = joint.second;
+      ++j;
+    }
+
     SceneState env_state = env.getState();
     tesseract_common::VectorIsometry3d link_transforms = env.getLinkTransforms();
+    tesseract_common::TransformMap link_transforms2;
+    env.getLinkTransforms(link_transforms2, joint_names, joint_values);
+
+    tesseract_common::TransformMap link_transforms3;
+    env.getLinkTransforms(link_transforms3, joint_names, joint_values, env.getCurrentFloatingJointValues());
     for (std::size_t i = 0; i < link_names.size(); ++i)
     {
-      EXPECT_TRUE(env_state.link_transforms.at(link_names.at(i)).isApprox(link_transforms.at(i), 1e-6));
-      EXPECT_TRUE(
-          env_state.link_transforms.at(link_names.at(i)).isApprox(env.getLinkTransform(link_names.at(i)), 1e-6));
+      const std::string link_name = link_names.at(i);
+      EXPECT_TRUE(env_state.link_transforms.at(link_name).isApprox(link_transforms.at(i), 1e-6));
+      EXPECT_TRUE(env_state.link_transforms.at(link_name).isApprox(link_transforms2.at(link_name), 1e-6));
+      EXPECT_TRUE(env_state.link_transforms.at(link_name).isApprox(link_transforms3.at(link_name), 1e-6));
+      EXPECT_TRUE(env_state.link_transforms.at(link_name).isApprox(env.getLinkTransform(link_name), 1e-6));
     }
   }
 
@@ -175,6 +193,7 @@ Environment::Ptr getEnvironment(EnvironmentInitType init_type = EnvironmentInitT
   EXPECT_FALSE(env->isInitialized());
   EXPECT_TRUE(env->clone() != nullptr);
   EXPECT_TRUE(env->getEventCallbacks().empty());
+  EXPECT_TRUE(env->getResourceLocator() == nullptr);
 
   bool success = false;
   switch (init_type)
@@ -2367,6 +2386,7 @@ TEST(TesseractEnvironmentUnit, EnvClone)  // NOLINT
   // Clone the environment
   auto clone = env->clone();
   EXPECT_TRUE(clone->getEventCallbacks().empty());
+  EXPECT_TRUE(clone->getResourceLocator() != nullptr);
 
   // Timestamp should be identical after clone
   EXPECT_TRUE(timestamp == clone->getTimestamp());
@@ -2376,6 +2396,7 @@ TEST(TesseractEnvironmentUnit, EnvClone)  // NOLINT
   EXPECT_EQ(clone->getName(), env->getName());
   EXPECT_EQ(clone->getRevision(), env->getRevision());
   EXPECT_EQ(clone->getInitRevision(), env->getInitRevision());
+  EXPECT_EQ(clone->getResourceLocator(), env->getResourceLocator());
 
   // Check that all links got cloned
   std::vector<std::string> link_names = env->getLinkNames();

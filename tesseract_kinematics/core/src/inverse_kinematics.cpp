@@ -25,8 +25,19 @@
  */
 
 #include <tesseract_kinematics/core/inverse_kinematics.h>
+#include <tesseract_kinematics/core/types.h>
+
+#include <tesseract_common/eigen_types.h>
 
 namespace tesseract_kinematics
 {
 InverseKinematics::~InverseKinematics() = default;
-}
+
+IKSolutions InverseKinematics::calcInvKin(const tesseract_common::TransformMap& tip_link_poses,
+                                          const Eigen::Ref<const Eigen::VectorXd>& seed) const
+{
+  IKSolutions solutions;
+  calcInvKin(solutions, tip_link_poses, seed);
+  return solutions;
+}  // LCOV_EXCL_LINE
+}  // namespace tesseract_kinematics

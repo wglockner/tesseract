@@ -104,8 +104,8 @@ std::shared_ptr<const ProfileFactoryData> ProfilePluginFactory::getFactoryData()
 
 void ProfilePluginFactory::loadConfig(const tesseract_common::ProfilesPluginInfo& config)
 {
-  impl_->plugin_loader.search_libraries.insert(config.search_libraries.begin(), config.search_libraries.end());
-  impl_->plugin_loader.search_paths.insert(config.search_paths.begin(), config.search_paths.end());
+  impl_->plugin_loader.search_libraries.insert(impl_->plugin_loader.search_libraries.end(), config.search_libraries.begin(), config.search_libraries.end());
+  impl_->plugin_loader.search_paths.insert(impl_->plugin_loader.search_paths.end(), config.search_paths.begin(), config.search_paths.end());
   impl_->plugin_infos.insert(config.plugin_infos.begin(), config.plugin_infos.end());
 }
 
@@ -132,23 +132,25 @@ void ProfilePluginFactory::loadConfig(const std::string& config, const tesseract
   loadConfig(tesseract_common::loadYamlString(config, locator));
 }
 
-void ProfilePluginFactory::addSearchPath(const std::string& path) { impl_->plugin_loader.search_paths.insert(path); }
+void ProfilePluginFactory::addSearchPath(const std::string& path) { impl_->plugin_loader.search_paths.push_back(path); }
 
 std::set<std::string> ProfilePluginFactory::getSearchPaths() const
 {
-  return std::as_const(*impl_).plugin_loader.search_paths;
+  const auto& paths = std::as_const(*impl_).plugin_loader.search_paths;
+  return std::set<std::string>(paths.begin(), paths.end());
 }
 
 void ProfilePluginFactory::clearSearchPaths() { impl_->plugin_loader.search_paths.clear(); }
 
 void ProfilePluginFactory::addSearchLibrary(const std::string& library_name)
 {
-  impl_->plugin_loader.search_libraries.insert(library_name);
+  impl_->plugin_loader.search_libraries.push_back(library_name);
 }
 
 std::set<std::string> ProfilePluginFactory::getSearchLibraries() const
 {
-  return std::as_const(*impl_).plugin_loader.search_libraries;
+  const auto& libraries = std::as_const(*impl_).plugin_loader.search_libraries;
+  return std::set<std::string>(libraries.begin(), libraries.end());
 }
 
 void ProfilePluginFactory::clearSearchLibraries() { impl_->plugin_loader.search_libraries.clear(); }
@@ -245,8 +247,8 @@ void ProfilePluginFactory::saveConfig(const std::filesystem::path& file_path) co
 YAML::Node ProfilePluginFactory::getConfig() const
 {
   tesseract_common::ProfilesPluginInfo plugins;
-  plugins.search_paths = impl_->plugin_loader.search_paths;
-  plugins.search_libraries = impl_->plugin_loader.search_libraries;
+  plugins.search_paths = std::set<std::string>(impl_->plugin_loader.search_paths.begin(), impl_->plugin_loader.search_paths.end());
+  plugins.search_libraries = std::set<std::string>(impl_->plugin_loader.search_libraries.begin(), impl_->plugin_loader.search_libraries.end());
   plugins.plugin_infos = impl_->plugin_infos;
 
   YAML::Node config;

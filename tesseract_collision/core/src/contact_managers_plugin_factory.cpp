@@ -54,7 +54,7 @@ ContactManagersPluginFactory::ContactManagersPluginFactory()
 {
   plugin_loader_.search_libraries_env = TESSERACT_CONTACT_MANAGERS_PLUGINS_ENV;
   plugin_loader_.search_paths_env = TESSERACT_CONTACT_MANAGERS_PLUGIN_DIRECTORIES_ENV;
-  plugin_loader_.search_paths.insert(TESSERACT_CONTACT_MANAGERS_PLUGIN_PATH);
+  plugin_loader_.search_paths.push_back(TESSERACT_CONTACT_MANAGERS_PLUGIN_PATH);
   boost::split(plugin_loader_.search_libraries,
                TESSERACT_CONTACT_MANAGERS_PLUGINS,
                boost::is_any_of(":"),
@@ -66,8 +66,8 @@ void ContactManagersPluginFactory::loadConfig(const YAML::Node& config)
   if (const YAML::Node& plugin_info = config[ContactManagersPluginInfo::CONFIG_KEY])
   {
     auto cm_plugin_info = plugin_info.as<tesseract_common::ContactManagersPluginInfo>();
-    plugin_loader_.search_paths.insert(cm_plugin_info.search_paths.begin(), cm_plugin_info.search_paths.end());
-    plugin_loader_.search_libraries.insert(cm_plugin_info.search_libraries.begin(),
+    plugin_loader_.search_paths.insert(plugin_loader_.search_paths.end(), cm_plugin_info.search_paths.begin(), cm_plugin_info.search_paths.end());
+    plugin_loader_.search_libraries.insert(plugin_loader_.search_libraries.end(), cm_plugin_info.search_libraries.begin(),
                                            cm_plugin_info.search_libraries.end());
     discrete_plugin_info_ = cm_plugin_info.discrete_plugin_infos;
     continuous_plugin_info_ = cm_plugin_info.continuous_plugin_infos;
@@ -100,20 +100,25 @@ ContactManagersPluginFactory::ContactManagersPluginFactory(const std::string& co
 // If not the forward declare of PluginLoader cause compiler error.
 ContactManagersPluginFactory::~ContactManagersPluginFactory() = default;
 
-void ContactManagersPluginFactory::addSearchPath(const std::string& path) { plugin_loader_.search_paths.insert(path); }
+void ContactManagersPluginFactory::addSearchPath(const std::string& path) { plugin_loader_.search_paths.push_back(path); }
 
-std::set<std::string> ContactManagersPluginFactory::getSearchPaths() const { return plugin_loader_.search_paths; }
+std::set<std::string> ContactManagersPluginFactory::getSearchPaths() const
+{
+  const auto& paths = plugin_loader_.search_paths;
+  return std::set<std::string>(paths.begin(), paths.end());
+}
 
 void ContactManagersPluginFactory::clearSearchPaths() { plugin_loader_.search_paths.clear(); }
 
 void ContactManagersPluginFactory::addSearchLibrary(const std::string& library_name)
 {
-  plugin_loader_.search_libraries.insert(library_name);
+  plugin_loader_.search_libraries.push_back(library_name);
 }
 
 std::set<std::string> ContactManagersPluginFactory::getSearchLibraries() const
 {
-  return plugin_loader_.search_libraries;
+  const auto& libraries = plugin_loader_.search_libraries;
+  return std::set<std::string>(libraries.begin(), libraries.end());
 }
 
 void ContactManagersPluginFactory::clearSearchLibraries() { plugin_loader_.search_libraries.clear(); }
@@ -316,8 +321,8 @@ void ContactManagersPluginFactory::saveConfig(const std::filesystem::path& file_
 YAML::Node ContactManagersPluginFactory::getConfig() const
 {
   tesseract_common::ContactManagersPluginInfo cm_plugins;
-  cm_plugins.search_paths = plugin_loader_.search_paths;
-  cm_plugins.search_libraries = plugin_loader_.search_libraries;
+  cm_plugins.search_paths = std::set<std::string>(plugin_loader_.search_paths.begin(), plugin_loader_.search_paths.end());
+  cm_plugins.search_libraries = std::set<std::string>(plugin_loader_.search_libraries.begin(), plugin_loader_.search_libraries.end());
   cm_plugins.discrete_plugin_infos = discrete_plugin_info_;
   cm_plugins.continuous_plugin_infos = continuous_plugin_info_;
 

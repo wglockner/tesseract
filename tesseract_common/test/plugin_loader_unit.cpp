@@ -89,8 +89,8 @@ TEST(TesseractPluginLoaderUnit, LoadTestPlugin)  // NOLINT
 
   {
     PluginLoader plugin_loader;
-    plugin_loader.search_paths.insert(std::string(TEST_PLUGIN_DIR));
-    plugin_loader.search_libraries.insert("tesseract_common_test_plugins");
+    plugin_loader.search_paths.push_back(std::string(TEST_PLUGIN_DIR));
+    plugin_loader.search_libraries.push_back("tesseract_common_test_plugins");
 
     EXPECT_TRUE(plugin_loader.isPluginAvailable("plugin"));
     auto plugin = plugin_loader.createInstance<TestPluginBase>("plugin");
@@ -131,8 +131,8 @@ TEST(TesseractPluginLoaderUnit, LoadTestPlugin)  // NOLINT
   {
     PluginLoader plugin_loader;
     plugin_loader.search_system_folders = false;
-    plugin_loader.search_paths.insert("does_not_exist");
-    plugin_loader.search_libraries.insert("tesseract_common_test_plugins");
+    plugin_loader.search_paths.push_back("does_not_exist");
+    plugin_loader.search_libraries.push_back("tesseract_common_test_plugins");
 
     {
       EXPECT_FALSE(plugin_loader.isPluginAvailable("plugin"));
@@ -143,7 +143,7 @@ TEST(TesseractPluginLoaderUnit, LoadTestPlugin)  // NOLINT
   {
     PluginLoader plugin_loader;
     plugin_loader.search_system_folders = false;
-    plugin_loader.search_libraries.insert("tesseract_common_test_plugins");
+    plugin_loader.search_libraries.push_back("tesseract_common_test_plugins");
 
     {
       EXPECT_FALSE(plugin_loader.isPluginAvailable("does_not_exist"));
@@ -161,7 +161,7 @@ TEST(TesseractPluginLoaderUnit, LoadTestPlugin)  // NOLINT
   {
     PluginLoader plugin_loader;
     plugin_loader.search_system_folders = false;
-    plugin_loader.search_libraries.insert("does_not_exist");
+    plugin_loader.search_libraries.push_back("does_not_exist");
 
     {
       EXPECT_FALSE(plugin_loader.isPluginAvailable("plugin"));
